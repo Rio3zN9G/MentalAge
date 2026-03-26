@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mental Age Test | @itsriod</title>
+    <!-- Fonts & Libraries -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <!-- GSAP & ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <!-- Lenis Smooth Scroll -->
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    <!-- Three.js Core -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #050510;
+            font-family: 'Inter', sans-serif;
+            color: #f0f0f0;
+            overflow-x: hidden;
+            overscroll-behavior: none;
+        }
+
+        /* Canvas 3D Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Grain Overlay */
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.12;
+            mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 200px;
+        }
+
+        /* Music Control Button */
+        .music-control {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            background: rgba(20, 20, 45, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .music-control:hover {
+            background: rgba(100, 80, 255, 0.5);
+            transform: scale(1.05);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .music-icon {
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+
+        .music-text {
+            color: white;
+        }
+
+        /* Main Content */
+        .content {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            backdrop-filter: blur(3px);
+        }
+
+        .hero h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: clamp(3rem, 12vw, 6rem);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff, #c0b9ff, #7a6eff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-sub {
+            font-size: 1.2rem;
+            opacity: 0.7;
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+        }
+
+        .start-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(8px);
+            padding: 1rem 2.8rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .start-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.03);
+            border-color: rgba(255,255,255,0.6);
+        }
+
+        /* Test Section */
+        .test-section {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5rem 1.5rem;
+        }
+
+        .quiz-container {
+            max-width: 750px;
+            width: 100%;
+            background: rgba(10, 10, 25, 0.65);
+            backdrop-filter: blur(16px);
+            border-radius: 48px;
+            padding: 2.5rem 2rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .question-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 500;
+            margin-bottom: 2rem;
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .option {
+            background: rgba(20, 20, 45, 0.7);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 60px;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .option:hover {
+            background: rgba(100, 80, 255, 0.4);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateX(8px);
+        }
+
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-top: 2rem;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        /* Result Section */
+        .result-section {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .result-card {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 60px;
+            padding: 3rem;
+            text-align: center;
+            max-width: 600px;
+            border: 1px solid rgba(255,215,150,0.5);
+        }
+
+        .result-age {
+            font-size: 5rem;
+            font-weight: 800;
+            font-family: 'Cormorant Garamond', serif;
+            background: linear-gradient(135deg, #FFD966, #FFB347);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin: 1rem 0;
+        }
+
+        .result-desc {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .restart-btn {
+            background: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #0a0a2a;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* hidden states */
+        .hidden {
+            display: none;
+        }
+
+        /* micro animations */
+        .fade-scale {
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div class="grain"></div>
+
+<!-- Music Control Button -->
+<div id="musicControl" class="music-control">
+    <span class="music-icon">🎵</span>
+    <span class="music-text">Ambient Sound</span>
+</div>
+
+<div class="content">
+    <!-- Hero Section -->
+    <section id="hero" class="hero">
+        <h1 class="hero-title-split">What is your<br>Mental Age?</h1>
+        <div class="hero-sub">A journey through psyche & perception — where colors shift with your choices.</div>
+        <button id="startTestBtn" class="start-btn">✦ Start Test ✦</button>
+    </section>
+
+    <!-- Test Section -->
+    <section id="testSection" class="test-section hidden">
+        <div class="quiz-container">
+            <div class="question-text" id="questionText">Loading...</div>
+            <div class="options" id="optionsContainer"></div>
+            <div class="progress">
+                <span id="questionCounter">Question 1 / 12</span>
+                <span id="scoreHint">⚡ personality spectrum</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Result Section -->
+    <section id="resultSection" class="result-section hidden">
+        <div class="result-card">
+            <h2 style="font-weight:300;">Your Authentic</h2>
+            <div class="result-age" id="mentalAgeDisplay">0</div>
+            <div class="result-desc" id="resultDesc"></div>
+            <button id="restartBtn" class="restart-btn">Take Again</button>
+        </div>
+    </section>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // ---------- MUSIC BACKGROUND (Ambient, Relaxing) ----------
+    // Create Audio Context and generate soothing ambient sound
+    let audioContext = null;
+    let isMusicPlaying = false;
+    let musicGain = null;
+    let oscillators = [];
+    let musicAnimationId = null;
+    
+    function initAudio() {
+        if (audioContext) return;
+        
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        musicGain = audioContext.createGain();
+        musicGain.gain.value = 0.35; // Soft volume
+        musicGain.connect(audioContext.destination);
+        
+        // Create a soothing ambient pad using multiple oscillators
+        // Base drone: sine wave at low frequency
+        const baseFreq = 55; // A1
+        const osc1 = audioContext.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.value = baseFreq;
+        
+        const osc2 = audioContext.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.value = baseFreq * 2.0; // octave
+        
+        const osc3 = audioContext.createOscillator();
+        osc3.type = 'triangle';
+        osc3.frequency.value = baseFreq * 1.5; // fifth
+        
+        const osc4 = audioContext.createOscillator();
+        osc4.type = 'sine';
+        osc4.frequency.value = baseFreq * 3.0; // higher harmonic
+        
+        // Add a subtle detuned layer for warmth
+        const osc5 = audioContext.createOscillator();
+        osc5.type = 'sine';
+        osc5.frequency.value = baseFreq * 2.03; // slight detune
+        
+        // Create filter for each to make it smooth
+        const filter1 = audioContext.createBiquadFilter();
+        filter1.type = 'lowpass';
+        filter1.frequency.value = 400;
+        filter1.Q.value = 2;
+        
+        const filter2 = audioContext.createBiquadFilter();
+        filter2.type = 'lowpass';
+        filter2.frequency.value = 800;
+        
+        const filter3 = audioContext.createBiquadFilter();
+        filter3.type = 'lowpass';
+        filter3.frequency.value = 600;
+        
+        const filter4 = audioContext.createBiquadFilter();
+        filter4.type = 'lowpass';
+        filter4.frequency.value = 1000;
+        
+        const filter5 = audioContext.createBiquadFilter();
+        filter5.type = 'lowpass';
+        filter5.frequency.value = 1200;
+        
+        // Connect oscillators to filters then to gain
+        osc1.connect(filter1);
+        filter1.connect(musicGain);
+        
+        osc2.connect(filter2);
+        filter2.connect(musicGain);
+        
+        osc3.connect(filter3);
+        filter3.connect(musicGain);
+        
+        osc4.connect(filter4);
+        filter4.connect(musicGain);
+        
+        osc5.connect(filter5);
+        filter5.connect(musicGain);
+        
+        // Store for later cleanup
+        oscillators = [osc1, osc2, osc3, osc4, osc5];
+        
+        // Start oscillators
+        osc1.start();
+        osc2.start();
+        osc3.start();
+        osc4.start();
+        osc5.start();
+        
+        // Add subtle LFO for gentle volume modulation (breathing effect)
+        let startTime = audioContext.currentTime;
+        function modulateVolume() {
+            if (!isMusicPlaying || !musicGain) return;
+            const now = audioContext.currentTime;
+            const t = (now - startTime) * 0.5;
+            // Gentle sine wave modulation between 0.25 and 0.45
+            const volume = 0.35 + Math.sin(t) * 0.08;
+            musicGain.gain.linearRampToValueAtTime(volume, now + 0.1);
+            musicAnimationId = requestAnimationFrame(modulateVolume);
+        }
+        
+        modulateVolume();
+    }
+    
+    function startMusic() {
+        if (!audioContext) {
+            initAudio();
+        }
+        if (audioContext && !isMusicPlaying) {
+            // Resume context if suspended
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            isMusicPlaying = true;
+            if (musicGain) {
+                musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+                musicGain.gain.value = 0.35;
+            }
+            updateMusicButtonUI(true);
+        }
+    }
+    
+    function stopMusic() {
+        if (audioContext && isMusicPlaying) {
+            if (musicGain) {
+                musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+                musicGain.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.5);
+            }
+            isMusicPlaying = false;
+            updateMusicButtonUI(false);
+            if (musicAnimationId) {
+                cancelAnimationFrame(musicAnimationId);
+                musicAnimationId = null;
+            }
+        }
+    }
+    
+    function toggleMusic() {
+        if (!audioContext) {
+            initAudio();
+            startMusic();
+        } else if (isMusicPlaying) {
+            stopMusic();
+        } else {
+            startMusic();
+        }
+    }
+    
+    function updateMusicButtonUI(isPlaying) {
+        const icon = document.querySelector('.music-icon');
+        const text = document.querySelector('.music-text');
+        if (isPlaying) {
+            icon.textContent = '🔊';
+            text.textContent = 'Ambient Sound • Playing';
+        } else {
+            icon.textContent = '🔇';
+            text.textContent = 'Ambient Sound • Muted';
+        }
+    }
+    
+    // Auto-start music on first user interaction (browser policy)
+    function autoStartMusicOnInteraction() {
+        const startHandler = () => {
+            if (!isMusicPlaying && audioContext?.state !== 'running') {
+                startMusic();
+            }
+            document.removeEventListener('click', startHandler);
+            document.removeEventListener('keydown', startHandler);
+            document.removeEventListener('touchstart', startHandler);
+        };
+        document.addEventListener('click', startHandler);
+        document.addEventListener('keydown', startHandler);
+        document.addEventListener('touchstart', startHandler);
+    }
+    
+    // Initialize audio but not play until user interacts
+    setTimeout(() => {
+        initAudio();
+        autoStartMusicOnInteraction();
+    }, 100);
+    
+    // Music control button event
+    document.getElementById('musicControl').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMusic();
+    });
+    
+    // ---------- 1. THREE.JS DYNAMIC BACKGROUND (Morphing Icosahedron + Particles) ----------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050510);
+    scene.fog = new THREE.FogExp2(0x050510, 0.008);
+    
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 0, 12);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+    
+    // Particle system
+    const particleCount = 1400;
+    const particlesGeometry = new THREE.BufferGeometry();
+    const posArray = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+        posArray[i*3] = (Math.random() - 0.5) * 40;
+        posArray[i*3+1] = (Math.random() - 0.5) * 25;
+        posArray[i*3+2] = (Math.random() - 0.5) * 30 - 15;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particleMaterial = new THREE.PointsMaterial({
+        color: 0x88aaff,
+        size: 0.08,
+        transparent: true,
+        opacity: 0.6,
+        blending: THREE.AdditiveBlending
+    });
+    const particleSystem = new THREE.Points(particlesGeometry, particleMaterial);
+    scene.add(particleSystem);
+    
+    // Main morphing object: IcosahedronGeometry
+    const geometry = new THREE.IcosahedronGeometry(1.8, 0);
+    const material = new THREE.MeshStandardMaterial({
+        color: 0x4c3aff,
+        emissive: 0x191970,
+        roughness: 0.3,
+        metalness: 0.7,
+        flatShading: false,
+        transparent: true,
+        opacity: 0.85
+    });
+    const morphMesh = new THREE.Mesh(geometry, material);
+    scene.add(morphMesh);
+    
+    // Additional floating torus knot for elegance
+    const knotGeo = new THREE.TorusKnotGeometry(1.2, 0.22, 180, 24, 3, 4);
+    const knotMat = new THREE.MeshStandardMaterial({ color: 0xff66cc, emissive: 0x331133, wireframe: false, transparent: true, opacity: 0.4 });
+    const knot = new THREE.Mesh(knotGeo, knotMat);
+    scene.add(knot);
+    
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0x222222);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0xffaa88, 1);
+    pointLight.position.set(3, 4, 5);
+    scene.add(pointLight);
+    const backLight = new THREE.PointLight(0x4466ff, 0.6);
+    backLight.position.set(-2, 1, -4);
+    scene.add(backLight);
+    
+    // Mouse interaction for particles rotation
+    let mouseX = 0, mouseY = 0;
+    window.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+        mouseY = (event.clientY / window.innerHeight) * 2 - 1;
+    });
+    
+    // Color modulation based on "mental maturity"
+    let currentMaturity = 0.5;
+    function updateSceneColors(maturityValue) {
+        const r = 0.2 + (maturityValue * 0.3);
+        const g = 0.15 + (maturityValue * 0.2);
+        const b = 0.6 - (maturityValue * 0.2);
+        scene.background.setRGB(r, g, b);
+        material.color.setHex(maturityValue > 0.6 ? 0x5a6eff : 0xff66aa);
+        knotMat.color.setHex(maturityValue > 0.6 ? 0x4488ff : 0xffaa88);
+        particleMaterial.color.setHex(maturityValue > 0.6 ? 0x77aaff : 0xffaa88);
+        pointLight.intensity = 0.8 + (1 - maturityValue) * 0.6;
+    }
+    
+    // Animation loop
+    let time = 0;
+    function animate() {
+        requestAnimationFrame(animate);
+        time += 0.008;
+        morphMesh.rotation.x = Math.sin(time * 0.3) * 0.2;
+        morphMesh.rotation.y = time * 0.4;
+        knot.rotation.x = time * 0.2;
+        knot.rotation.z = time * 0.3;
+        particleSystem.rotation.y = mouseX * 0.5;
+        particleSystem.rotation.x = mouseY * 0.3;
+        camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+        camera.position.y += (-mouseY * 0.3 - camera.position.y) * 0.05;
+        camera.lookAt(0, 0, 0);
+        renderer.render(scene, camera);
+    }
+    animate();
+    
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    window.updateThreeMood = (maturityScore) => {
+        let val = Math.min(0.95, Math.max(0.05, maturityScore));
+        updateSceneColors(val);
+    };
+    updateSceneColors(0.5);
+    
+    // ---------- 2. QUIZ LOGIC & SCORING (12 questions) ----------
+    const questions = [
+        { text: "On a free afternoon, you'd rather:", options: ["Build a pillow fort 🏰", "Read a philosophy book 📖", "Watch cartoons with snacks 🍿", "Plan a detailed budget 💰"], weights: [15, 45, 10, 55] },
+        { text: "How do you react to a sudden disagreement?", options: ["Laugh it off 😂", "Analyze logically ⚖️", "Get emotional 😤", "Meditate 🧘"], weights: [20, 60, 15, 70] },
+        { text: "Your go-to weekend outfit:", options: ["Hoodie & sneakers 👟", "Tailored blazer 👔", "Colorful mismatched socks 🧦", "Minimalist monochrome 🖤"], weights: [18, 65, 10, 58] },
+        { text: "Pick a snack:", options: ["Candy gummies 🍬", "Dark chocolate 🍫", "Ice cream 🍦", "Cheese plate 🧀"], weights: [10, 60, 20, 55] },
+        { text: "Your ideal vacation:", options: ["Theme park 🎢", "Cultural museum tour 🏛️", "Beach party 🏖️", "Remote cabin retreat 🌲"], weights: [20, 65, 25, 70] },
+        { text: "What’s your life motto?", options: ["YOLO!", "Carpe Diem", "Plan and execute", "Still figuring out"], weights: [15, 45, 70, 30] },
+        { text: "Handling technology:", options: ["I love viral trends 📱", "I read manuals 📘", "I ask friends 👥", "I troubleshoot systematically 🛠️"], weights: [20, 65, 25, 60] },
+        { text: "Which art style resonates?", options: ["Graffiti 🎨", "Renaissance classic 🖼️", "Abstract chaos 🌈", "Minimalist design ⚪"], weights: [15, 70, 20, 60] },
+        { text: "When you’re upset, you:", options: ["Call a friend to rant 📞", "Write a poem ✍️", "Play video games 🎮", "Go for a long walk 🚶"], weights: [30, 55, 20, 65] },
+        { text: "Social media presence:", options: ["Post stories daily 📸", "Curated aesthetic feed 🌟", "Memes only 🐸", "No profile picture 🔇"], weights: [20, 55, 15, 70] },
+        { text: "Favorite fictional character?", options: ["SpongeBob 🧽", "Sherlock Holmes 🔍", "Pikachu ⚡", "Oscar Wilde's wit 🎭"], weights: [10, 70, 12, 65] },
+        { text: "Your approach to money:", options: ["Spontaneously 💸", "Invest wisely 📈", "Save for toys 🧸", "Financial independence plan 💼"], weights: [15, 70, 25, 80] }
+    ];
+    
+    function computeMentalAge(scoreSum, maxPossible) {
+        let ratio = scoreSum / maxPossible;
+        let rawAge = 12 + ratio * 60;
+        return Math.floor(rawAge);
+    }
+    
+    let currentQIndex = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let totalMaxScore = 0;
+    questions.forEach(q => { totalMaxScore += Math.max(...q.weights); });
+    
+    const heroSection = document.getElementById('hero');
+    const testSection = document.getElementById('testSection');
+    const resultSection = document.getElementById('resultSection');
+    const startBtn = document.getElementById('startTestBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const questionTextEl = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const questionCounterSpan = document.getElementById('questionCounter');
+    
+    let lenis;
+    function initLenis() {
+        lenis = new Lenis({ smoothWheel: true, lerp: 0.08, wheelMultiplier: 0.8 });
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+    }
+    initLenis();
+    
+    function animateHeroSplit() {
+        const heroTitle = document.querySelector('.hero-title-split');
+        const chars = heroTitle.innerText.split('');
+        heroTitle.innerHTML = chars.map(ch => `<span style="display:inline-block; opacity:0; transform:translateY(30px);">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+        gsap.to('.hero-title-split span', {
+            duration: 0.8,
+            y: 0,
+            opacity: 1,
+            stagger: 0.03,
+            ease: "back.out(1.2)",
+            delay: 0.2
+        });
+    }
+    animateHeroSplit();
+    
+    function startTestTransition() {
+        gsap.to(camera.position, {
+            duration: 1.2,
+            z: 5.5,
+            y: 0.8,
+            ease: "power3.inOut",
+            onUpdate: () => camera.lookAt(0,0,0)
+        });
+        gsap.to(heroSection, { duration: 0.8, autoAlpha: 0, y: -50, ease: "power2.in", onComplete: () => {
+            heroSection.classList.add('hidden');
+            testSection.classList.remove('hidden');
+            gsap.fromTo(testSection, { opacity: 0, scale: 0.95 }, { duration: 0.7, opacity: 1, scale: 1, clearProps: "all" });
+            lenis.scrollTo(0, { immediate: true });
+            loadQuestion(0);
+        }});
+    }
+    
+    function loadQuestion(index) {
+        const q = questions[index];
+        questionTextEl.innerText = q.text;
+        optionsContainer.innerHTML = '';
+        q.options.forEach((opt, optIdx) => {
+            const btn = document.createElement('div');
+            btn.classList.add('option');
+            btn.innerText = opt;
+            btn.addEventListener('click', () => selectAnswer(index, optIdx));
+            optionsContainer.appendChild(btn);
+        });
+        questionCounterSpan.innerText = `Question ${index+1} / ${questions.length}`;
+        gsap.fromTo('.quiz-container', { opacity: 0.7, y: 15 }, { duration: 0.5, opacity: 1, y: 0 });
+    }
+    
+    function selectAnswer(qIdx, optIdx) {
+        if (userAnswers[qIdx] !== null) return;
+        const weight = questions[qIdx].weights[optIdx];
+        userAnswers[qIdx] = weight;
+        
+        let answeredSum = 0;
+        let answeredCount = 0;
+        for(let i=0; i<=qIdx; i++) {
+            if(userAnswers[i] !== null) {
+                answeredSum += userAnswers[i];
+                answeredCount++;
+            }
+        }
+        let avgMaturity = answeredSum / (answeredCount * 80);
+        avgMaturity = Math.min(0.95, avgMaturity);
+        window.updateThreeMood(avgMaturity);
+        
+        const activeOpt = document.querySelectorAll('.option')[optIdx];
+        gsap.to(activeOpt, { scale: 0.98, duration: 0.1, yoyo: true, repeat: 1 });
+        
+        if (qIdx + 1 < questions.length) {
+            gsap.to('.quiz-container', {
+                duration: 0.3,
+                scale: 0.96,
+                opacity: 0,
+                onComplete: () => {
+                    currentQIndex = qIdx+1;
+                    loadQuestion(currentQIndex);
+                    gsap.to('.quiz-container', { duration: 0.4, scale: 1, opacity: 1, ease: "back.out" });
+                }
+            });
+        } else {
+            computeAndShowResult();
+        }
+    }
+    
+    function computeAndShowResult() {
+        let totalScore = 0;
+        for(let w of userAnswers) totalScore += w;
+        let mentalAge = computeMentalAge(totalScore, totalMaxScore);
+        mentalAge = Math.min(75, Math.max(12, mentalAge));
+        
+        let maturityFinal = (mentalAge - 12) / 63;
+        window.updateThreeMood(maturityFinal);
+        
+        showConfettiExplosion();
+        
+        gsap.to(testSection, { duration: 0.5, opacity: 0, y: 30, onComplete: () => {
+            testSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            gsap.fromTo(resultSection, { opacity: 0, scale: 0.9 }, { duration: 0.8, opacity: 1, scale: 1, ease: "elastic.out(1,0.5)" });
+            
+            const ageSpan = document.getElementById('mentalAgeDisplay');
+            const descSpan = document.getElementById('resultDesc');
+            let counter = 0;
+            const target = mentalAge;
+            const steps = 90;
+            const increment = target / steps;
+            let interval = setInterval(() => {
+                counter += increment;
+                if (counter >= target) {
+                    counter = target;
+                    clearInterval(interval);
+                }
+                ageSpan.innerText = Math.floor(counter);
+            }, 20);
+            
+            let description = "";
+            if (mentalAge <= 20) description = "Youthful spirit, creative & boundless. You see wonder everywhere.";
+            else if (mentalAge <= 35) description = "Balanced and curious. You blend maturity with playful insight.";
+            else if (mentalAge <= 55) description = "Wise and grounded. You value depth, authenticity, and calm.";
+            else description = "Old soul. Profound perspective, timeless elegance and inner peace.";
+            descSpan.innerText = description;
+        }});
+        lenis.scrollTo(0);
+    }
+    
+    function showConfettiExplosion() {
+        const canvas = document.createElement('canvas');
+        canvas.style.position = 'fixed';
+        canvas.style.top = 0;
+        canvas.style.left = 0;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.pointerEvents = 'none';
+        canvas.style.zIndex = '1000';
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+        for(let i=0;i<140;i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                size: Math.random() * 6 + 2,
+                color: `hsl(${Math.random() * 360}, 80%, 65%)`,
+                speedY: Math.random() * 8 + 5,
+                speedX: (Math.random() - 0.5) * 4,
+                alpha: 1
+            });
+        }
+        let animFrame;
+        let startTime = performance.now();
+        function drawConfetti(now) {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            let alive = false;
+            for(let p of particles) {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                p.alpha -= 0.008;
+                if(p.alpha > 0 && p.y < canvas.height + 100) alive = true;
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+            if(alive && performance.now() - startTime < 2800) {
+                animFrame = requestAnimationFrame(drawConfetti);
+            } else {
+                cancelAnimationFrame(animFrame);
+                canvas.remove();
+            }
+        }
+        animFrame = requestAnimationFrame(drawConfetti);
+    }
+    
+    function restartTest() {
+        userAnswers.fill(null);
+        currentQIndex = 0;
+        totalMaxScore = 0;
+        questions.forEach(q => { totalMaxScore += Math.max(...q.weights); });
+        window.updateThreeMood(0.5);
+        gsap.to(resultSection, { duration: 0.5, opacity: 0, scale: 0.9, onComplete: () => {
+            resultSection.classList.add('hidden');
+            heroSection.classList.remove('hidden');
+            gsap.fromTo(heroSection, { opacity: 0, y: 40 }, { duration: 0.8, opacity: 1, y: 0 });
+            camera.position.set(0, 0, 12);
+            camera.lookAt(0,0,0);
+            animateHeroSplit();
+        }});
+    }
+    
+    startBtn.addEventListener('click', startTestTransition);
+    restartBtn.addEventListener('click', restartTest);
+    
+    camera.position.set(0, 0, 12);
+    updateSceneColors(0.5);
+</script>
+</body>
+</html>
